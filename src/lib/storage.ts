@@ -1,5 +1,5 @@
 import { createStore, del, get, set } from 'idb-keyval'
-import type { BodyWeightEntry, Exercise, Goal, Profile, WorkoutSession } from '../types'
+import type { BodyWeightEntry, DailyLog, Exercise, Goal, Profile, WorkoutSession } from '../types'
 
 /**
  * データ永続化層。
@@ -17,6 +17,8 @@ export interface Repository {
   saveWeights(weights: BodyWeightEntry[]): Promise<void>
   loadCustomExercises(): Promise<Exercise[]>
   saveCustomExercises(list: Exercise[]): Promise<void>
+  loadDaily(): Promise<DailyLog[]>
+  saveDaily(list: DailyLog[]): Promise<void>
   clearAll(): Promise<void>
 }
 
@@ -25,6 +27,7 @@ const KEY_GOAL = 'goal'
 const KEY_SESSIONS = 'sessions'
 const KEY_WEIGHTS = 'weights'
 const KEY_CUSTOM_EXERCISES = 'customExercises'
+const KEY_DAILY = 'daily'
 
 const store = createStore('kintore-app', 'state')
 
@@ -59,6 +62,12 @@ class IndexedDbRepository implements Repository {
   async saveCustomExercises(list: Exercise[]) {
     await set(KEY_CUSTOM_EXERCISES, list, store)
   }
+  async loadDaily() {
+    return (await get<DailyLog[]>(KEY_DAILY, store)) ?? []
+  }
+  async saveDaily(list: DailyLog[]) {
+    await set(KEY_DAILY, list, store)
+  }
   async clearAll() {
     await Promise.all([
       del(KEY_PROFILE, store),
@@ -66,6 +75,7 @@ class IndexedDbRepository implements Repository {
       del(KEY_SESSIONS, store),
       del(KEY_WEIGHTS, store),
       del(KEY_CUSTOM_EXERCISES, store),
+      del(KEY_DAILY, store),
     ])
   }
 }
@@ -82,15 +92,22 @@ export interface BackupPayload {
   weights?: BodyWeightEntry[]
   /** version 3 から。ユーザーが追加した種目 */
   customExercises?: Exercise[]
+  /**
+   * 歩数・気分・ミッションなど1日ごとの記録。
+   * version は 3 のまま足している。4 に上げると、まとめて読み込む側
+   * (personal-manager) が「対応していない形式」として弾いてしまうため。
+   */
+  daily?: DailyLog[]
 }
 
 export async function exportBackup(): Promise<BackupPayload> {
-  const [profile, goal, sessions, weights, customExercises] = await Promise.all([
+  const [profile, goal, sessions, weights, customExercises, daily] = await Promise.all([
     repository.loadProfile(),
     repository.loadGoal(),
     repository.loadSessions(),
     repository.loadWeights(),
     repository.loadCustomExercises(),
+    repository.loadDaily(),
   ])
   return {
     version: 3,
@@ -100,6 +117,7 @@ export async function exportBackup(): Promise<BackupPayload> {
     sessions,
     weights,
     customExercises,
+    daily,
   }
 }
 
@@ -112,6 +130,8 @@ export async function importBackup(raw: unknown): Promise<void> {
   if (data.goal) await repository.saveGoal(data.goal)
   await repository.saveSessions(data.sessions ?? [])
   await repository.saveCustomExercises(data.customExercises ?? [])
+  // 古いバックアップには無い。そのときは今ある記録を消さない
+  if (data.daily) await repository.saveDaily(data.daily)
   // version 1 には体重ログが無いので、記録に残っている体重から復元する
   const weights =
     data.weights ??

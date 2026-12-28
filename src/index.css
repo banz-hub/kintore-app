@@ -1667,3 +1667,465 @@ fieldset.picker legend {
   font-size: 0.8rem;
   padding: 8px 12px;
 }
+
+/* ---------- ホーム: レベルと継続 ---------- */
+.player-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.player-level {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  line-height: 1;
+}
+
+.player-lv {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.player-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-title {
+  font-weight: 700;
+}
+
+.player-streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.week-strip {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 0;
+  margin: 16px 0 10px;
+}
+
+.week-strip li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 2px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.week-strip li.is-today {
+  outline: 2px solid var(--accent);
+}
+
+.week-strip-icon {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.stage-note {
+  margin: 0;
+  font-weight: 600;
+}
+
+.player .muted {
+  margin: 2px 0 0;
+}
+
+.mission-xp {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.mission.is-done .mission-xp {
+  color: var(--accent);
+}
+
+/* ---------- レベルアップ ---------- */
+.levelup {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.levelup-card {
+  width: min(320px, 100%);
+  padding: 28px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 20px;
+}
+
+.levelup-icon {
+  display: block;
+  font-size: 3rem;
+  line-height: 1.2;
+}
+
+.levelup-title {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .levelup-card {
+    animation: levelup-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+
+@keyframes levelup-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ---------- すぐ記録・体の記録 ---------- */
+.stepper-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 20px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper-label {
+  flex: 0 0 64px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.stepper-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 4px;
+}
+
+.stepper-row button {
+  padding: 0;
+  min-height: 44px;
+  font-size: 1.1rem;
+}
+
+.stepper-row input {
+  min-width: 0;
+  padding: 10px 4px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.day-input + .day-input {
+  margin-top: 14px;
+  padding-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.weight-form {
+  align-items: center;
+}
+
+.weight-form select {
+  flex: 1;
+  min-width: 0;
+}
+
+.weight-form input.is-short {
+  flex: 0 0 72px;
+}
+
+.weight-form button {
+  padding-inline: 14px;
+}
+
+.unit {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.activity-list,
+.plain-list,
+.reason-list,
+.steps-guide {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reason-list,
+.steps-guide {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.steps-guide {
+  list-style: decimal;
+}
+
+.reason-list li,
+.steps-guide li {
+  margin-bottom: 4px;
+}
+
+.energy-total {
+  margin: 0;
+}
+
+.energy-total strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-rows {
+  margin: 6px 0 0;
+}
+
+.energy-rows > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 0.88rem;
+  border-top: 1px solid var(--border);
+}
+
+.energy-rows dt {
+  color: var(--text-muted);
+}
+
+.energy-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 気分の選択 ---------- */
+.mood-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.mood {
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 2px;
+  font-size: 0.68rem;
+  white-space: normal;
+  line-height: 1.25;
+  justify-content: flex-start;
+}
+
+.mood-icon {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.mood.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ---------- 月のカレンダー ---------- */
+.month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.month-head h2 {
+  margin: 0;
+}
+
+.month-head button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.month-day {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  height: 56px;
+  padding: 4px 0;
+  justify-content: flex-start;
+  border-radius: 10px;
+}
+
+.month-num {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.month-icon {
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.month-day.is-today .month-num {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.month-day.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.month-day:disabled {
+  background: transparent;
+}
+
+.stage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+/* ---------- ロードアウト ---------- */
+.loadout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  --tier: var(--border);
+  margin: 0;
+  border: 2px solid var(--tier);
+}
+
+.tier-bronze {
+  --tier: #a9714b;
+}
+
+.tier-silver {
+  --tier: #8d9baa;
+}
+
+.tier-gold {
+  --tier: #c9971c;
+}
+
+.tier-platinum {
+  --tier: #3f9fb5;
+}
+
+.slot-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slot-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.slot-title {
+  flex: 1;
+}
+
+.slot-title h2 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.slot-tier {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.slot-level {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.slot-main {
+  margin: 10px 0 6px;
+  font-size: 0.9rem;
+}
+
+.slot-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sparkline {
+  width: 120px;
+  height: 32px;
+}
+
+/* タブが4つでも狭い画面に収まるようにする */
+.section-tab {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .section-tab,
+  .segmented button {
+    font-size: 0.8rem;
+    padding-inline: 4px;
+  }
+}
+
+.day-detail {
+  scroll-margin-top: 60px;
+}

@@ -1,5 +1,5 @@
 import { MUSCLES } from '../data/muscles'
-import type { BodyWeightEntry, Goal, MuscleId, Profile, WorkoutSession } from '../types'
+import type { MuscleId, Profile, WorkoutSession } from '../types'
 import { toDateKey } from './calc'
 
 /** 完了した記録から算出される、モチベーション表示用の集計値 */
@@ -135,26 +135,6 @@ function weekStreak(days: Set<string>, currentWeekStart: Date, target: number): 
   return streak
 }
 
-/** 直近 n 日の実施状況。カレンダー風の帯に使う */
-export function recentDays(
-  activeDays: Set<string>,
-  n = 14,
-  today = new Date(),
-): Array<{ date: string; label: string; active: boolean; isToday: boolean }> {
-  const out = []
-  for (let i = n - 1; i >= 0; i--) {
-    const d = addDays(today, -i)
-    const key = toDateKey(d)
-    out.push({
-      date: key,
-      label: String(d.getDate()),
-      active: activeDays.has(key),
-      isToday: i === 0,
-    })
-  }
-  return out
-}
-
 export interface CalendarDay {
   date: string
   label: string
@@ -194,73 +174,6 @@ export function recentWeeks(
     out.push(row)
   }
   return out
-}
-
-// ---------- 今日のミッション ----------
-
-export interface Mission {
-  id: string
-  label: string
-  hint?: string
-  done: boolean
-}
-
-/**
- * 毎日リセットされる小さな目標。
- * 「今日これをやれば1日ぶん前進した」と分かる粒度にしている。
- */
-export function todaysMissions(
-  sessions: WorkoutSession[],
-  goal: Goal | null,
-  stats: TrainingStats,
-  weights: BodyWeightEntry[] = [],
-  today = new Date(),
-): Mission[] {
-  const todayKey = toDateKey(today)
-  const session = sessions.find((s) => s.date === todayKey)
-  const weightLogged =
-    weights.some((w) => w.date === todayKey) || session?.bodyWeightKg != null
-  const plannedSets = session?.exercises.reduce((acc, ex) => acc + ex.sets.length, 0) ?? 0
-  const doneSets = session ? sessionDoneSets(session) : 0
-  const volume = session ? sessionVolume(session) : 0
-
-  const missions: Mission[] = [
-    {
-      id: 'workout',
-      label: '今日のトレーニングを完了する',
-      done: Boolean(session?.finishedAt),
-    },
-    {
-      id: 'all_sets',
-      label: '予定したセットをすべて終える',
-      hint: plannedSets > 0 ? `${doneSets} / ${plannedSets} セット` : undefined,
-      done: plannedSets > 0 && doneSets >= plannedSets,
-    },
-    {
-      id: 'bodyweight',
-      label: '今日の体重を記録する',
-      done: weightLogged,
-    },
-  ]
-
-  if (goal?.type === 'fatloss' || goal?.type === 'endurance') {
-    missions.push({
-      id: 'cardio',
-      label: '有酸素運動を10分以上おこなう',
-      hint: session ? `${session.cardioMinutes} 分` : undefined,
-      done: (session?.cardioMinutes ?? 0) >= 10,
-    })
-  } else if (stats.previousVolumeKg != null && stats.previousVolumeKg > 0) {
-    const target = Math.round(stats.previousVolumeKg)
-    missions.push({
-      id: 'beat_volume',
-      label: `前回の総挙上量 ${target.toLocaleString()}kg を超える`,
-      hint: `${Math.round(volume).toLocaleString()} kg`,
-      done: volume > stats.previousVolumeKg,
-    })
-  }
-
-  return missions
 }
 
 // ---------- 実績バッジ ----------

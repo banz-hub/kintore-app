@@ -80,7 +80,7 @@ export default function HistoryPage() {
   return (
     <div className="page">
       <h1>記録</h1>
-      <SectionTabs />
+      <SectionTabs group="log" />
 
       {sessions.length === 0 ? (
         <p className="muted">まだ記録がありません。トレーニングを完了するとここに残ります。</p>

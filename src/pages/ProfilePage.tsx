@@ -304,6 +304,16 @@ export default function ProfilePage() {
       {!isFirstTime && (
         <>
           <section className="card">
+            <h2>目標</h2>
+            <p className="muted">鍛えたい部位や目標体重を決めると、メニューの提案に反映されます。</p>
+            <div className="form-actions">
+              <Link className="button" to="/goal">
+                目標を決める
+              </Link>
+            </div>
+          </section>
+
+          <section className="card">
             <h2>種目の管理</h2>
             <p className="muted">
               自分の種目を追加したり、やらない種目をメニューから外したりできます。

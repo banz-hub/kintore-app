@@ -74,6 +74,16 @@ export interface PlanOptions {
   excludeIds?: string[]
   /** 候補にする種目。ユーザー定義を含める場合に渡す。既定は組み込みのみ */
   exercises?: Exercise[]
+  /** 今日使える時間(分)。省略時はプロフィールの値 */
+  minutes?: number
+  /** 種目ごとのセット数の増減 */
+  setDelta?: number
+  /** 休憩の上限(秒)。短い時間で終えたいときに使う */
+  maxRestSec?: number
+  /** 種目IDごとの加点・減点 */
+  bias?: Map<string, number>
+  /** 候補がこれより少なければレベル制限を外す */
+  minCandidates?: number
 }
 
 export function generateWorkoutPlan(
@@ -84,7 +94,8 @@ export function generateWorkoutPlan(
 ): WorkoutPlan {
   const seed = options.seed ?? Date.now()
   const rand = mulberry32(seed)
-  const params = GOAL_PARAMS[goalType]
+  const base = GOAL_PARAMS[goalType]
+  const params = { ...base, restSec: Math.min(base.restSec, options.maxRestSec ?? base.restSec) }
   const available = availableEquipment(profile)
   const exclude = new Set(options.excludeIds ?? [])
   const hidden = new Set(profile.hiddenExerciseIds ?? [])
@@ -97,7 +108,7 @@ export function generateWorkoutPlan(
       LEVEL_RANK[e.minLevel] <= LEVEL_RANK[profile.experience],
   )
   // レベル制限で候補が枯渇した場合は1段階だけ緩和する
-  if (candidates.length < 6) {
+  if (candidates.length < (options.minCandidates ?? 6)) {
     candidates = pool.filter(
       (e) => !exclude.has(e.id) && e.equipment.every((eq) => available.has(eq)),
     )
@@ -107,9 +118,10 @@ export function generateWorkoutPlan(
   const jitter = new Map(candidates.map((e) => [e.id, rand() * 0.7]))
 
   // 時間配分: ウォームアップ → 有酸素 → 残りを筋トレに充てる
-  const total = Math.max(15, profile.dailyMinutes)
-  const warmupMinutes = Math.round(clamp(total * 0.1, 5, 10))
-  const wantsCardio = params.cardio
+  const total = Math.max(10, options.minutes ?? Math.max(15, profile.dailyMinutes))
+  // 短い日は準備運動も短くする。30分未満では有酸素を入れず筋トレに充てる
+  const warmupMinutes = Math.round(clamp(total * 0.1, total < 30 ? 2 : 5, 10))
+  const wantsCardio = params.cardio && total >= 30
   const cardioMinutes = wantsCardio ? Math.round(clamp(total * 0.25, 10, 25)) : 0
   const strengthBudget = Math.max(8, total - warmupMinutes - cardioMinutes)
 
@@ -132,7 +144,8 @@ export function generateWorkoutPlan(
       if ((patternCount.get(e.pattern) ?? 0) >= 2) continue
       const score =
         scoreExercise(e, targetMuscles, coverage, primaryCovered, available) +
-        (jitter.get(e.id) ?? 0)
+        (jitter.get(e.id) ?? 0) +
+        (options.bias?.get(e.id) ?? 0)
       if (score > bestScore) {
         bestScore = score
         bestIdx = i
@@ -141,7 +154,7 @@ export function generateWorkoutPlan(
     if (bestIdx < 0) break
 
     const exercise = remaining.splice(bestIdx, 1)[0]
-    const planned = planExercise(exercise, profile, goalType)
+    const planned = planExercise(exercise, profile, goalType, params, options.setDelta ?? 0)
 
     // 予算を超える場合、まだ種目が少なければセット数を削ってでも入れる
     if (used + planned.estimatedMinutes > strengthBudget) {
@@ -214,19 +227,29 @@ function scoreExercise(
   return score
 }
 
-function planExercise(e: Exercise, profile: Profile, goalType: GoalType): PlannedExercise {
-  const params = GOAL_PARAMS[goalType]
+/** 秒で数える種目の目標。回数のレンジ(8〜12など)をそのまま当てると短すぎる */
+const TIMED_RANGE: [number, number] = [30, 60]
+
+function planExercise(
+  e: Exercise,
+  profile: Profile,
+  goalType: GoalType,
+  params: GoalParams,
+  setDelta: number,
+): PlannedExercise {
+  const repRange = e.timed ? TIMED_RANGE : params.repRange
   let sets = params.sets
   if (profile.experience === 'beginner') sets = Math.max(3, sets - 1)
   if (!e.compound) sets = Math.max(2, sets - 1)
+  sets = clamp(sets + setDelta, 2, 6)
 
   const suggestedWeightKg = suggestWeight(e, profile, goalType)
-  const estimatedMinutes = estimateMinutes(e, sets, params.repRange, params.restSec)
+  const estimatedMinutes = estimateMinutes(e, sets, repRange, params.restSec)
 
   return {
     exerciseId: e.id,
     sets,
-    repRange: params.repRange,
+    repRange,
     restSec: params.restSec,
     suggestedWeightKg,
     estimatedMinutes,
@@ -240,7 +263,7 @@ function estimateMinutes(
   restSec: number,
 ): number {
   const avgReps = (repRange[0] + repRange[1]) / 2
-  const workSec = avgReps * SEC_PER_REP * (e.unilateral ? 2 : 1)
+  const workSec = avgReps * (e.timed ? 1 : SEC_PER_REP) * (e.unilateral ? 2 : 1)
   const perSet = workSec + restSec
   return Math.round(((sets * perSet) / 60 + SETUP_MIN) * 10) / 10
 }

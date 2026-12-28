@@ -383,6 +383,7 @@ export const EXERCISES: Exercise[] = [
     compound: true,
     minLevel: 'beginner',
     loadFactor: 0.4,
+    timed: true,
     tips: '重いダンベルを持って30〜60秒歩く。握力と体幹に効く。',
   },
   {
@@ -394,6 +395,7 @@ export const EXERCISES: Exercise[] = [
     pattern: 'carry',
     compound: false,
     minLevel: 'beginner',
+    timed: true,
     tips: 'バーにぶら下がり30〜60秒キープ。握力強化と肩の減圧に。',
   },
 
@@ -407,6 +409,7 @@ export const EXERCISES: Exercise[] = [
     pattern: 'core',
     compound: false,
     minLevel: 'beginner',
+    timed: true,
     tips: '腰を落とさず一直線。30〜60秒を1セットとして数える。',
   },
   {
@@ -463,6 +466,7 @@ export const EXERCISES: Exercise[] = [
     compound: false,
     minLevel: 'beginner',
     unilateral: true,
+    timed: true,
     tips: '腰を落とさず一直線。左右それぞれ30秒。',
   },
   {

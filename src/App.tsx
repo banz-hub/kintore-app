@@ -1,28 +1,45 @@
-import { useEffect } from 'react'
+import { useEffect, useReducer } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { loadReminder, scheduleWhileOpen, showReminderNow } from './lib/reminders'
+import GameWatcher from './components/GameWatcher'
 import AchievementsPage from './pages/AchievementsPage'
+import CalendarPage from './pages/CalendarPage'
 import ExercisesPage from './pages/ExercisesPage'
 import GoalPage from './pages/GoalPage'
+import GrowthPage from './pages/GrowthPage'
 import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
+import LoadoutPage from './pages/LoadoutPage'
 import ProfilePage from './pages/ProfilePage'
 import StatsPage from './pages/StatsPage'
+import StepsPage from './pages/StepsPage'
 import WorkoutPage from './pages/WorkoutPage'
 import { useApp } from './state/AppContext'
 
 const NAV = [
   { to: '/', label: 'ホーム', icon: '🏠', match: ['/'] },
   { to: '/workout', label: 'メニュー', icon: '🏋️', match: ['/workout'] },
-  // 記録タブは履歴・統計・実績の3画面をまとめて担当する
-  { to: '/history', label: '記録', icon: '📋', match: ['/history', '/stats', '/achievements'] },
-  { to: '/goal', label: '目標', icon: '🎯', match: ['/goal'] },
-  { to: '/profile', label: '設定', icon: '⚙️', match: ['/profile', '/exercises'] },
+  { to: '/calendar', label: '記録', icon: '📅', match: ['/calendar', '/history'] },
+  {
+    to: '/loadout',
+    label: '成長',
+    icon: '📈',
+    match: ['/loadout', '/growth', '/stats', '/achievements'],
+  },
+  { to: '/profile', label: '設定', icon: '⚙️', match: ['/profile', '/exercises', '/goal', '/steps'] },
 ]
 
 export default function App() {
   const { ready } = useApp()
   const { pathname } = useLocation()
+
+  // 開いたまま日付をまたぐと「今日」が古いままになるので、戻ってきたときに描き直す
+  const [, refresh] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
 
   // アプリを開いている間は、予定時刻ちょうどに通知を出す
   useEffect(() => scheduleWhileOpen(loadReminder(), () => void showReminderNow()), [])
@@ -45,6 +62,10 @@ export default function App() {
             <Route path="/goal" element={<GoalPage />} />
             <Route path="/workout" element={<WorkoutPage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/loadout" element={<LoadoutPage />} />
+            <Route path="/growth" element={<GrowthPage />} />
+            <Route path="/steps" element={<StepsPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/achievements" element={<AchievementsPage />} />
             <Route path="/exercises" element={<ExercisesPage />} />
@@ -52,6 +73,8 @@ export default function App() {
           </Routes>
         )}
       </main>
+
+      {ready && <GameWatcher />}
 
       <nav className="app-nav">
         {NAV.map((item) => (

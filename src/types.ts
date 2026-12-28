@@ -110,6 +110,8 @@ export interface Exercise {
   loadFactor?: number
   /** 左右交互に行う種目。所要時間が倍になる */
   unilateral?: boolean
+  /** 回数ではなく秒数で数える種目 (プランクなど)。reps に秒が入る */
+  timed?: boolean
   /** 通常種目ができない人向けの軽減バージョン。他に選択肢がある限り優先しない */
   regression?: boolean
   /** ユーザーが自分で追加した種目 */
@@ -132,6 +134,8 @@ export interface PlannedExercise {
   restSec: number
   /** 推奨重量(kg)。自重種目や算出不能な場合は null */
   suggestedWeightKg: number | null
+  /** 今日狙う回数。前回の実績があるときだけ入る */
+  suggestedReps?: number
   /** 前回の実績から重量を決めた理由。初回など履歴が無い場合は無し */
   progressionNote?: string
   estimatedMinutes: number
@@ -186,4 +190,52 @@ export interface BodyWeightEntry {
   /** YYYY-MM-DD */
   date: string
   weightKg: number
+}
+
+// ---------- 1日ごとの記録 (筋トレ以外) ----------
+
+/** その日の気分。メニューの量と強度を決めるのに使う */
+export type MoodId = 'great' | 'normal' | 'tired' | 'stressed' | 'low'
+
+export type ActivityKind = 'walk' | 'run' | 'bike' | 'swim' | 'stretch' | 'sports' | 'other'
+
+/** 筋トレ以外の運動 */
+export interface ActivityEntry {
+  id: string
+  kind: ActivityKind
+  minutes: number
+}
+
+export type MissionKind =
+  | 'any_exercise'
+  | 'sets'
+  | 'group_sets'
+  | 'steps'
+  | 'stretch'
+  | 'weight'
+  | 'active_minutes'
+
+/** 14部位を、選びやすい6つにまとめたもの */
+export type MuscleGroupId = 'chest' | 'back' | 'shoulders' | 'arms' | 'core' | 'legs'
+
+/** その日に出したミッション。途中で内容が変わらないよう、出した時点のものを保存する */
+export interface MissionRecord {
+  kind: MissionKind
+  target: number
+  /** kind が group_sets のときの部位 */
+  group?: MuscleGroupId
+  done: boolean
+}
+
+export type PartChoice = 'auto' | 'full' | MuscleGroupId
+
+export interface DailyLog {
+  /** YYYY-MM-DD */
+  date: string
+  steps?: number
+  mood?: MoodId
+  /** メニューを出すときに選んだ部位と時間 */
+  choice?: { part: PartChoice; minutes: number }
+  activities?: ActivityEntry[]
+  missions?: MissionRecord[]
 }

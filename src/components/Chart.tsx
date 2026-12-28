@@ -11,6 +11,8 @@ export interface ChartPoint {
   value: number
   /** ツールチップに出す補足 (日付など) */
   sub?: string
+  /** 横位置。渡すと等間隔ではなく、値の間隔どおりに置く (日付の通し番号など) */
+  x?: number
 }
 
 const PAD = { top: 16, right: 14, bottom: 28, left: 46 }
@@ -86,18 +88,31 @@ function ChartFrame({
   )
 }
 
-function useHoverIndex(count: number) {
+/** 各点の横位置を 0〜1 で返す */
+function fractionsOf(points: ChartPoint[]): number[] {
+  const last = points.length - 1
+  const from = points[0]?.x
+  const to = points[last]?.x
+  if (from == null || to == null || to === from) return points.map((_, i) => i / Math.max(1, last))
+  return points.map((p) => (p.x! - from) / (to - from))
+}
+
+function useHoverIndex(fractions: number[]) {
   const ref = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState<number | null>(null)
 
   function handleMove(clientX: number) {
     const el = ref.current
-    if (!el || count === 0) return
+    if (!el || fractions.length === 0) return
     const rect = el.getBoundingClientRect()
     // viewBox 幅 = 実際の px 幅なので、そのままプロット領域の座標として扱える
     const x = clientX - rect.left
     const inner = (x - PAD.left) / Math.max(1, rect.width - PAD.left - PAD.right)
-    setIndex(Math.max(0, Math.min(count - 1, Math.round(inner * (count - 1)))))
+    let nearest = 0
+    fractions.forEach((f, i) => {
+      if (Math.abs(f - inner) < Math.abs(fractions[nearest] - inner)) nearest = i
+    })
+    setIndex(nearest)
   }
 
   return { ref, index, setIndex, handleMove }
@@ -110,10 +125,12 @@ interface LineChartProps {
   unit: string
   /** 目標値などの基準線 */
   reference?: { value: number; label: string }
+  /** 縦軸の下端。0を渡すと0から始める */
+  floor?: number
 }
 
-export function LineChart({ title, caption, points, unit, reference }: LineChartProps) {
-  const { ref, index, setIndex, handleMove } = useHoverIndex(points.length)
+export function LineChart({ title, caption, points, unit, reference, floor }: LineChartProps) {
+  const { ref, index, setIndex, handleMove } = useHoverIndex(fractionsOf(points))
   const { W, H } = useChartSize(ref)
 
   if (points.length === 0) {
@@ -130,18 +147,20 @@ export function LineChart({ title, caption, points, unit, reference }: LineChart
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
   const pad = (rawMax - rawMin || 1) * 0.15
-  const min = rawMin - pad
+  const min = floor ?? rawMin - pad
   const max = rawMax + pad
-  const ticks = niceTicks(min, max)
+  const ticks = niceTicks(min, max).filter((t) => t >= min && t <= max)
+  const fractions = fractionsOf(points)
 
   const px = (i: number) =>
     points.length === 1
       ? (PAD.left + (W - PAD.right)) / 2
-      : PAD.left + (i / (points.length - 1)) * (W - PAD.left - PAD.right)
+      : PAD.left + fractions[i] * (W - PAD.left - PAD.right)
   const py = (v: number) => PAD.top + (1 - (v - min) / (max - min)) * (H - PAD.top - PAD.bottom)
 
   const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${px(i)} ${py(p.value)}`).join(' ')
-  const active = index != null ? points[index] : null
+  // 期間を切り替えて点が減ると、前に触れていた位置が無くなることがある
+  const active = index != null ? (points[index] ?? null) : null
 
   // 端と最新は常に、その他はホバー時のみ点を出す
   const markerIndexes = new Set<number>([0, points.length - 1])
@@ -168,7 +187,7 @@ export function LineChart({ title, caption, points, unit, reference }: LineChart
             <g key={t}>
               <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={py(t)} y2={py(t)} />
               <text className="chart-axis" x={PAD.left - 8} y={py(t) + 4} textAnchor="end">
-                {t}
+                {t.toLocaleString()}
               </text>
             </g>
           ))}
@@ -201,7 +220,7 @@ export function LineChart({ title, caption, points, unit, reference }: LineChart
             ) : null,
           )}
 
-          {index != null && (
+          {active && index != null && (
             <g>
               <line
                 className="chart-crosshair"
@@ -232,7 +251,7 @@ export function LineChart({ title, caption, points, unit, reference }: LineChart
           >
             <span className="chart-tooltip-label">{active.sub ?? active.label}</span>
             <span className="chart-tooltip-value">
-              {active.value} {unit}
+              {active.value.toLocaleString()} {unit}
             </span>
           </div>
         )}

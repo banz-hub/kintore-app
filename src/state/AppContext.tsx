@@ -9,7 +9,9 @@ import {
 } from 'react'
 import { EXERCISES, buildExerciseMap, type ExerciseMap } from '../data/exercises'
 import { dedupeWeights, repository } from '../lib/storage'
-import type { BodyWeightEntry, Exercise, Goal, Profile, WorkoutSession } from '../types'
+import type { BodyWeightEntry, DailyLog, Exercise, Goal, Profile, WorkoutSession } from '../types'
+
+type DailyPatch = Partial<DailyLog> | ((prev: DailyLog) => Partial<DailyLog>)
 
 interface AppState {
   ready: boolean
@@ -17,6 +19,8 @@ interface AppState {
   goal: Goal | null
   sessions: WorkoutSession[]
   weights: BodyWeightEntry[]
+  /** 歩数・気分・ミッションなど、1日ごとの記録。日付順 */
+  daily: DailyLog[]
   /** ユーザーが追加した種目 */
   customExercises: Exercise[]
   /** 組み込み + ユーザー追加。メニュー生成や表示はこちらを使う */
@@ -31,6 +35,8 @@ interface AppState {
   deleteWeight: (date: string) => Promise<void>
   saveCustomExercise: (exercise: Exercise) => Promise<void>
   deleteCustomExercise: (id: string) => Promise<void>
+  /** その日の記録の一部を書き換える。関数を渡すと最新の値から計算できる */
+  updateDaily: (date: string, patch: DailyPatch) => void
   reload: () => Promise<void>
   resetAll: () => Promise<void>
 }
@@ -44,20 +50,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sessions, setSessions] = useState<WorkoutSession[]>([])
   const [weights, setWeights] = useState<BodyWeightEntry[]>([])
   const [customExercises, setCustomExercises] = useState<Exercise[]>([])
+  const [daily, setDaily] = useState<DailyLog[]>([])
 
   const reload = useCallback(async () => {
-    const [p, g, s, w, ce] = await Promise.all([
+    const [p, g, s, w, ce, d] = await Promise.all([
       repository.loadProfile(),
       repository.loadGoal(),
       repository.loadSessions(),
       repository.loadWeights(),
       repository.loadCustomExercises(),
+      repository.loadDaily(),
     ])
     setProfile(p)
     setGoal(g)
     setSessions(s)
     setWeights(dedupeWeights(w))
     setCustomExercises(ce)
+    setDaily(d)
     setReady(true)
   }, [])
 
@@ -144,6 +153,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const updateDaily = useCallback((date: string, patch: DailyPatch) => {
+    setDaily((prev) => {
+      const old = prev.find((x) => x.date === date) ?? { date }
+      const merged = { ...old, ...(typeof patch === 'function' ? patch(old) : patch), date }
+      const next = [...prev.filter((x) => x.date !== date), merged].sort((a, b) =>
+        a.date.localeCompare(b.date),
+      )
+      void repository.saveDaily(next)
+      return next
+    })
+  }, [])
+
   const resetAll = useCallback(async () => {
     await repository.clearAll()
     setProfile(null)
@@ -151,6 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSessions([])
     setWeights([])
     setCustomExercises([])
+    setDaily([])
   }, [])
 
   // 組み込み種目とユーザー追加ぶんを1つのリストにまとめる。ID が衝突したらユーザー側を優先
@@ -167,6 +189,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       goal,
       sessions,
       weights,
+      daily,
       customExercises,
       exercises,
       exerciseMap,
@@ -178,6 +201,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteWeight,
       saveCustomExercise,
       deleteCustomExercise,
+      updateDaily,
       reload,
       resetAll,
     }),
@@ -187,6 +211,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       goal,
       sessions,
       weights,
+      daily,
       customExercises,
       exercises,
       exerciseMap,
@@ -198,6 +223,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteWeight,
       saveCustomExercise,
       deleteCustomExercise,
+      updateDaily,
       reload,
       resetAll,
     ],

@@ -90,8 +90,8 @@ export default function StatsPage() {
 
   return (
     <div className="page">
-      <h1>記録</h1>
-      <SectionTabs />
+      <h1>成長</h1>
+      <SectionTabs group="growth" />
 
       <div className="segmented" role="group" aria-label="集計期間">
         <button

@@ -19,11 +19,11 @@ export default function AchievementsPage() {
 
   return (
     <div className="page">
-      <h1>記録</h1>
-      <SectionTabs />
+      <h1>成長</h1>
+      <SectionTabs group="growth" />
 
       <section className="card">
-        <h2>継続の記録</h2>
+        <h2>筋トレの継続</h2>
         <div className="stat-row">
           <div className="stat">
             <span className="stat-label">連続日数</span>

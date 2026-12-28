@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EvaluationCard from '../components/EvaluationCard'
+import MenuChooser from '../components/MenuChooser'
 import RestTimer from '../components/RestTimer'
 
 import { muscleName } from '../data/muscles'
 import { appNow, cutoffOf, shiftDateKey, shortDateLabel, toDateKey } from '../lib/calc'
 import { evaluateSession } from '../lib/evaluation'
-import { GOAL_LABEL, generateWorkoutPlan } from '../lib/planner'
+import { GOAL_LABEL } from '../lib/planner'
 import {
-  applyProgression,
   estimate1RM,
   lastPerformance,
   personalBest,
   type ExercisePerformance,
 } from '../lib/progression'
+import { recommend } from '../lib/recommend'
 import { useApp } from '../state/AppContext'
 import type {
   LoggedExercise,
@@ -50,7 +51,7 @@ function buildSession(plan: WorkoutPlan, dateKey: string): WorkoutSession {
     exerciseId: p.exerciseId,
     sets: Array.from({ length: p.sets }, (): LoggedSet => ({
       weightKg: p.suggestedWeightKg,
-      reps: p.repRange[0],
+      reps: p.suggestedReps ?? p.repRange[0],
       done: false,
     })),
   }))
@@ -67,7 +68,18 @@ function buildSession(plan: WorkoutPlan, dateKey: string): WorkoutSession {
 }
 
 export default function WorkoutPage() {
-  const { profile, goal, sessions, weights, exercises, exerciseMap, upsertSession, logWeight } = useApp()
+  const {
+    profile,
+    goal,
+    sessions,
+    weights,
+    daily,
+    exercises,
+    exerciseMap,
+    upsertSession,
+    logWeight,
+    updateDaily,
+  } = useApp()
   const [reroll, setReroll] = useState(0)
   const [excluded, setExcluded] = useState<string[]>([])
   const [session, setSession] = useState<WorkoutSession | null>(null)
@@ -80,21 +92,37 @@ export default function WorkoutPage() {
   // 1日の区切り時刻を反映した「今日」。深夜0時を回っても設定次第で前日のままになる
   const todayKey = toDateKey(appNow(cutoffOf(profile)))
 
-  const plan = useMemo(() => {
-    if (!profile || !goal || goal.targetMuscles.length === 0) return null
-    const base = generateWorkoutPlan(profile, goal.type, goal.targetMuscles, {
+  // 気分・部位・時間の選択。その日のうちは覚えておく
+  const log = daily.find((d) => d.date === todayKey)
+  const mood = log?.mood ?? 'normal'
+  const part = log?.choice?.part ?? 'auto'
+  const minutes = log?.choice?.minutes ?? profile?.dailyMinutes ?? 30
+  const sessionId = session?.id
+
+  const recommendation = useMemo(() => {
+    if (!profile) return null
+    return recommend({
+      profile,
+      goal,
+      // 記録中のぶんを含めると、セットを終えるたびに提案が変わってしまう
+      sessions: sessions.filter((s) => s.id !== sessionId),
+      exercises,
+      exerciseMap,
+      today: todayKey,
+      mood,
+      part,
+      minutes,
       seed: seedForToday(todayKey, reroll),
       excludeIds: excluded,
-      exercises,
     })
-    // 前回の実績があれば、そこから重量を決め直す（漸進性過負荷）
-    return applyProgression(base, sessions, profile, todayKey, exerciseMap)
-  }, [profile, goal, reroll, excluded, sessions, todayKey, exercises, exerciseMap])
+  }, [profile, goal, reroll, excluded, sessions, sessionId, todayKey, exercises, exerciseMap, mood, part, minutes])
+  const plan = recommendation?.plan ?? null
 
   // 当日のセッションがあれば読み込む。未完了なら再開、完了済みなら結果と評価を表示する
   useEffect(() => {
     const today = toDateKey(appNow(cutoffOf(profile)))
-    const todays = sessions.filter((s) => s.date === today)
+    // 「すぐ記録」で足しただけの日は、まだメニューを組めるようにしておく
+    const todays = sessions.filter((s) => s.date === today && (!s.finishedAt || s.planId))
     const current =
       todays.find((s) => !s.finishedAt) ??
       // 前夜に始めてそのまま日付をまたいだ記録も拾う。放置されたままにしないため
@@ -115,18 +143,6 @@ export default function WorkoutPage() {
         <p>先にプロフィールを入力してください。</p>
         <Link className="button primary" to="/profile">
           プロフィールを入力する
-        </Link>
-      </div>
-    )
-  }
-
-  if (!goal || goal.targetMuscles.length === 0) {
-    return (
-      <div className="page">
-        <h1>今日のメニュー</h1>
-        <p>鍛えたい部位が未設定です。</p>
-        <Link className="button primary" to="/goal">
-          目標を設定する
         </Link>
       </div>
     )
@@ -189,9 +205,10 @@ export default function WorkoutPage() {
     if (!ex) return
     const planned = plan?.exercises.find((p) => p.exerciseId === exerciseId)
     const sets = planned?.sets ?? 3
-    const reps = planned?.repRange[0] ?? 10
+    const reps = planned?.suggestedReps ?? planned?.repRange[0] ?? (ex.timed ? 30 : 10)
+    const last = lastPerformance(sessions, exerciseId)
     const weight =
-      planned?.suggestedWeightKg ?? lastPerformance(sessions, exerciseId)?.topWeightKg ?? null
+      planned?.suggestedWeightKg ?? last?.topWeightKg ?? null
     mutateSession((prev) => ({
       ...prev,
       exercises: [
@@ -267,10 +284,37 @@ export default function WorkoutPage() {
   return (
     <div className={`page${rest ? ' has-rest-timer' : ''}`}>
       <h1>今日のメニュー</h1>
-      <p className="muted">
-        {GOAL_LABEL[goal.type]} ／ 対象: {goal.targetMuscles.map(muscleName).join('・')} ／ 使える時間{' '}
-        {profile.dailyMinutes}分
-      </p>
+      {!session && (
+        <>
+          <MenuChooser
+            mood={mood}
+            part={part}
+            minutes={minutes}
+            onChange={(next) => {
+              setExcluded([])
+              updateDaily(todayKey, {
+                mood: next.mood,
+                choice: { part: next.part, minutes: next.minutes },
+              })
+            }}
+          />
+          {recommendation && (
+            <section className="card">
+              <h2>このメニューにした理由</h2>
+              {recommendation.warning && <p className="warning">{recommendation.warning}</p>}
+              <ul className="reason-list">
+                {recommendation.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              <p className="muted">
+                目標: {goal ? GOAL_LABEL[goal.type] : '未設定'}{' '}
+                <Link to="/goal">{goal ? '変更する' : '設定する'}</Link>
+              </p>
+            </section>
+          )}
+        </>
+      )}
 
       {session && crossedMidnight && (
         <section className="card celebrate">
@@ -397,7 +441,7 @@ export default function WorkoutPage() {
                   {p && (
                     <div className="prescription">
                       <span>
-                        {p.sets} セット × {p.repRange[0]}〜{p.repRange[1]} 回
+                        {p.sets} セット × {p.suggestedReps ?? `${p.repRange[0]}〜${p.repRange[1]}`} {ex.timed ? '秒' : '回'}
                       </span>
                       <span>休憩 {p.restSec}秒</span>
                       {p.suggestedWeightKg != null && <span>推奨 {p.suggestedWeightKg}kg</span>}
@@ -426,7 +470,7 @@ export default function WorkoutPage() {
                         <tr>
                           <th>セット</th>
                           <th>重量(kg)</th>
-                          <th>回数</th>
+                          <th>{ex.timed ? '秒数' : '回数'}</th>
                           <th>完了</th>
                         </tr>
                       </thead>
