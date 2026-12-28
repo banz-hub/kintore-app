@@ -4,6 +4,7 @@ import BadgeCard from '../components/BadgeCard'
 import { ActivityInput, StepsInput, WeightInput } from '../components/DayInputs'
 import EnergyBreakdown from '../components/EnergyBreakdown'
 import MissionList from '../components/MissionList'
+import RunCard from '../components/RunCard'
 import QuickLog from '../components/QuickLog'
 import {
   computeStats,
@@ -185,7 +186,9 @@ export default function HomePage() {
 
       </div>
       <div className="col">
-      <section className="card">
+      <RunCard />
+
+      <section className="card home-body">
         <h2>体の記録</h2>
         <StepsInput date={today} today={today} />
         <ActivityInput date={today} />

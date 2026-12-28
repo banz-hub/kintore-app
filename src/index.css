@@ -1942,6 +1942,33 @@ fieldset.picker legend {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- 走るタイミング ---------- */
+.run-headline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.run-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.run-card .energy-rows > div {
+  gap: 12px;
+}
+
+.run-card .energy-rows dd {
+  text-align: right;
+}
+
+.run-card summary {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
 /* ---------- 気分の選択 ---------- */
 .mood-row {
   display: grid;
@@ -2171,7 +2198,8 @@ fieldset.picker legend {
     display: flex;
     flex-direction: column;
   }
-  .home-quicklog {
+  .home-quicklog,
+  .home-body {
     order: -1;
   }
   .app {

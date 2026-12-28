@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EvaluationCard from '../components/EvaluationCard'
 import MenuChooser from '../components/MenuChooser'
+import RunCard from '../components/RunCard'
 import RestTimer from '../components/RestTimer'
 
 import { muscleName } from '../data/muscles'
@@ -340,6 +341,7 @@ export default function WorkoutPage() {
               </p>
             </section>
           )}
+          <RunCard />
         </div>
       )}
 
