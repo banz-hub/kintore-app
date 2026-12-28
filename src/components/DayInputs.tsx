@@ -44,7 +44,14 @@ export function StepsInput({ date, today }: Props) {
       <h3>
         👟 歩数 {steps != null && <strong>{steps.toLocaleString()} 歩</strong>}
       </h3>
-      <div className="weight-form">
+      <form
+        className="weight-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          save()
+        }}
+      >
         <input
           type="number"
           inputMode="numeric"
@@ -54,7 +61,7 @@ export function StepsInput({ date, today }: Props) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-        <button type="button" onClick={save} disabled={value === ''}>
+        <button type="submit" disabled={value === ''}>
           記録
         </button>
         {date === today && (
@@ -62,7 +69,7 @@ export function StepsInput({ date, today }: Props) {
             貼り付け
           </button>
         )}
-      </div>
+      </form>
       <span className="saved-note" role="status">
         {message}
       </span>
@@ -115,7 +122,14 @@ export function ActivityInput({ date }: { date: string }) {
           ))}
         </ul>
       )}
-      <div className="weight-form">
+      <form
+        className="weight-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+      >
         <select aria-label="運動の種類" value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)}>
           {(Object.keys(ACTIVITIES) as ActivityKind[]).map((k) => (
             <option key={k} value={k}>
@@ -133,10 +147,10 @@ export function ActivityInput({ date }: { date: string }) {
           onChange={(e) => setMinutes(e.target.value)}
         />
         <span className="unit">分</span>
-        <button type="button" onClick={add} disabled={!(Number(minutes) > 0)}>
+        <button type="submit" disabled={!(Number(minutes) > 0)}>
           追加
         </button>
-      </div>
+      </form>
     </div>
   )
 }
@@ -149,7 +163,15 @@ export function WeightInput({ date, placeholder }: { date: string; placeholder: 
   return (
     <div className="day-input">
       <h3>⚖️ 体重 {current != null && <strong>{current} kg</strong>}</h3>
-      <div className="weight-form">
+      <form
+        className="weight-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void logWeight(date, n)
+          setValue('')
+        }}
+      >
         <input
           type="number"
           inputMode="decimal"
@@ -161,17 +183,10 @@ export function WeightInput({ date, placeholder }: { date: string; placeholder: 
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-        <button
-          type="button"
-          disabled={value === '' || !(n >= 25 && n <= 300)}
-          onClick={() => {
-            void logWeight(date, n)
-            setValue('')
-          }}
-        >
+        <button type="submit" disabled={value === '' || !(n >= 25 && n <= 300)}>
           記録
         </button>
-      </div>
+      </form>
     </div>
   )
 }

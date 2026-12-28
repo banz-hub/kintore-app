@@ -19,9 +19,13 @@ export default function AchievementsPage() {
 
   return (
     <div className="page">
-      <h1>成長</h1>
+      <h1>
+        <span className="only-narrow">成長</span>
+        <span className="only-wide">実績</span>
+      </h1>
       <SectionTabs group="growth" />
 
+      <div className="cols cols-menu">
       <section className="card">
         <h2>筋トレの継続</h2>
         <div className="stat-row">
@@ -72,6 +76,7 @@ export default function AchievementsPage() {
         </div>
       </section>
 
+      <div className="col">
       <section className="card">
         <h2>
           獲得したバッジ <span className="muted">{unlocked.length} / {badges.length}</span>
@@ -102,6 +107,8 @@ export default function AchievementsPage() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
 
       <div className="form-actions">
         <Link className="button" to="/">

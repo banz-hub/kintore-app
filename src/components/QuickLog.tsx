@@ -99,7 +99,14 @@ export default function QuickLog({ date, isToday }: { date: string; isToday: boo
   }
 
   return (
-    <div className="quicklog">
+    <form
+      className="quicklog"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
       <div className="preset-row">
         {recent.map((r) => (
           <button
@@ -136,13 +143,13 @@ export default function QuickLog({ date, isToday }: { date: string; isToday: boo
       </div>
       <p className="muted">自重の種目は、重さを0のままにしてください。</p>
       <div className="form-actions">
-        <button type="button" className="primary" onClick={save} disabled={reps <= 0 || sets <= 0}>
+        <button type="submit" className="primary" disabled={reps <= 0 || sets <= 0}>
           記録する
         </button>
         <span className="saved-note" role="status">
           {message}
         </span>
       </div>
-    </div>
+    </form>
   )
 }

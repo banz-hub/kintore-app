@@ -90,7 +90,10 @@ export default function StatsPage() {
 
   return (
     <div className="page">
-      <h1>成長</h1>
+      <h1>
+        <span className="only-narrow">成長</span>
+        <span className="only-wide">統計</span>
+      </h1>
       <SectionTabs group="growth" />
 
       <div className="segmented" role="group" aria-label="集計期間">
@@ -110,7 +113,8 @@ export default function StatsPage() {
         </button>
       </div>
 
-      <section className="card">
+      <div className="wide-grid">
+      <section className="card span-all">
         <h2>{scope === 'month' ? `今月 (${current?.label ?? '—'})` : `今年 (${current?.label ?? '—'})`}</h2>
         <div className="stat-row">
           <div className="stat">
@@ -191,7 +195,7 @@ export default function StatsPage() {
         />
       </section>
 
-      <section className="card">
+      <section className="card span-all">
         <h2>目標の見直し</h2>
         <div className="stat-row">
           <div className="stat">
@@ -264,6 +268,7 @@ export default function StatsPage() {
           </ul>
         )}
       </section>
+      </div>
     </div>
   )
 }

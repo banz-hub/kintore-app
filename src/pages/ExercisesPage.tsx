@@ -130,6 +130,8 @@ export default function ExercisesPage() {
         自分の種目を追加したり、やらない種目をメニューから外したりできます。
       </p>
 
+      <div className="cols cols-home">
+      <div className="col">
       {draft ? (
         <form className="card" onSubmit={submit}>
           <h2>{draft.id ? '種目を編集' : '種目を追加'}</h2>
@@ -332,6 +334,7 @@ export default function ExercisesPage() {
         )}
       </section>
 
+      </div>
       <section className="card">
         <h2>
           組み込みの種目 <span className="muted">{builtins.length}件</span>
@@ -373,6 +376,7 @@ export default function ExercisesPage() {
           ))}
         </ul>
       </section>
+      </div>
 
       <div className="form-actions">
         <Link className="button" to="/profile">

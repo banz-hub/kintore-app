@@ -284,8 +284,35 @@ export default function WorkoutPage() {
   return (
     <div className={`page${rest ? ' has-rest-timer' : ''}`}>
       <h1>今日のメニュー</h1>
+      {session && crossedMidnight && (
+        <section className="card celebrate">
+          <h2>🌙 日付が変わりました</h2>
+          <p>この記録をどちらの日の分として残しますか？ あとから変えられます。</p>
+          <div className="segmented" role="group" aria-label="記録日の選択">
+            <button
+              type="button"
+              className={session.date === startedDateKey ? 'is-on' : ''}
+              onClick={() => setSessionDate(startedDateKey)}
+            >
+              前日分 {shortDateLabel(startedDateKey)}
+            </button>
+            <button
+              type="button"
+              className={session.date === nextDateKey ? 'is-on' : ''}
+              onClick={() => setSessionDate(nextDateKey)}
+            >
+              翌日分 {shortDateLabel(nextDateKey)}
+            </button>
+          </div>
+          <p className="muted">
+            設定の「1日の区切り時刻」を決めておくと、毎回選ばなくても自動で振り分けられます。
+          </p>
+        </section>
+      )}
+
+      <div className={`cols ${session ? 'cols-session' : 'cols-menu'}`}>
       {!session && (
-        <>
+        <div className="col col-side">
           <MenuChooser
             mood={mood}
             part={part}
@@ -313,35 +340,10 @@ export default function WorkoutPage() {
               </p>
             </section>
           )}
-        </>
+        </div>
       )}
 
-      {session && crossedMidnight && (
-        <section className="card celebrate">
-          <h2>🌙 日付が変わりました</h2>
-          <p>この記録をどちらの日の分として残しますか？ あとから変えられます。</p>
-          <div className="segmented" role="group" aria-label="記録日の選択">
-            <button
-              type="button"
-              className={session.date === startedDateKey ? 'is-on' : ''}
-              onClick={() => setSessionDate(startedDateKey)}
-            >
-              前日分 {shortDateLabel(startedDateKey)}
-            </button>
-            <button
-              type="button"
-              className={session.date === nextDateKey ? 'is-on' : ''}
-              onClick={() => setSessionDate(nextDateKey)}
-            >
-              翌日分 {shortDateLabel(nextDateKey)}
-            </button>
-          </div>
-          <p className="muted">
-            設定の「1日の区切り時刻」を決めておくと、毎回選ばなくても自動で振り分けられます。
-          </p>
-        </section>
-      )}
-
+      <div className="col">
       {rows.length === 0 ? (
         <div className="card">
           <p>
@@ -591,7 +593,9 @@ export default function WorkoutPage() {
         </>
       )}
 
+      </div>
       {session && (
+      <div className="col col-side">
         <section className="card">
           <h2>記録の仕上げ</h2>
           <div className="stat-row">
@@ -670,9 +674,8 @@ export default function WorkoutPage() {
             </Link>
           </div>
         </section>
-      )}
 
-      {session?.finishedAt && (
+      {session.finishedAt && (
         <section className="card">
           <h2>今日の評価</h2>
           <EvaluationCard
@@ -692,6 +695,10 @@ export default function WorkoutPage() {
           </div>
         </section>
       )}
+
+      </div>
+      )}
+      </div>
 
       {rest && (
         <RestTimer

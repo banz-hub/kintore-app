@@ -29,6 +29,42 @@ const NAV = [
   { to: '/profile', label: '設定', icon: '⚙️', match: ['/profile', '/exercises', '/goal', '/steps'] },
 ]
 
+/** PCの左メニュー。下タブでは2段階だった画面へ直接行けるようにする */
+const SIDE_NAV = [
+  {
+    title: '今日',
+    items: [
+      { to: '/', label: 'ホーム', icon: '🏠' },
+      { to: '/workout', label: 'メニュー', icon: '🏋️' },
+    ],
+  },
+  {
+    title: '記録',
+    items: [
+      { to: '/calendar', label: 'カレンダー', icon: '📅' },
+      { to: '/history', label: '履歴', icon: '📖' },
+    ],
+  },
+  {
+    title: '成長',
+    items: [
+      { to: '/loadout', label: 'ロードアウト', icon: '🛡️' },
+      { to: '/growth', label: 'グラフ', icon: '📈' },
+      { to: '/stats', label: '統計', icon: '📊' },
+      { to: '/achievements', label: '実績', icon: '🏅' },
+    ],
+  },
+  {
+    title: '設定',
+    items: [
+      { to: '/profile', label: 'プロフィール', icon: '⚙️' },
+      { to: '/goal', label: '目標', icon: '🎯' },
+      { to: '/exercises', label: '種目の管理', icon: '📝' },
+      { to: '/steps', label: '歩数の取り込み', icon: '👟' },
+    ],
+  },
+]
+
 export default function App() {
   const { ready } = useApp()
   const { pathname } = useLocation()
@@ -49,6 +85,26 @@ export default function App() {
       <header className="app-header">
         <span className="app-title">筋トレログ</span>
       </header>
+
+      <nav className="side-nav" aria-label="メニュー">
+        <span className="app-title">筋トレログ</span>
+        {SIDE_NAV.map((group) => (
+          <div key={group.title} className="side-group">
+            <span className="side-title">{group.title}</span>
+            {group.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end
+                className={({ isActive }) => `side-item${isActive ? ' is-active' : ''}`}
+              >
+                <span aria-hidden>{item.icon}</span>
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
 
       <main className="app-main">
         {!ready ? (

@@ -79,9 +79,13 @@ export default function HistoryPage() {
 
   return (
     <div className="page">
-      <h1>記録</h1>
+      <h1>
+        <span className="only-narrow">記録</span>
+        <span className="only-wide">履歴</span>
+      </h1>
       <SectionTabs group="log" />
 
+      <div className="cols cols-session">
       {sessions.length === 0 ? (
         <p className="muted">まだ記録がありません。トレーニングを完了するとここに残ります。</p>
       ) : (
@@ -347,7 +351,7 @@ export default function HistoryPage() {
         </ul>
       )}
 
-      <section className="card">
+      <section className="card col-side">
         <h2>バックアップ</h2>
         <p className="muted">
           データはこの端末のブラウザ内にのみ保存されます。機種変更や別の端末で使う場合は
@@ -374,6 +378,7 @@ export default function HistoryPage() {
           {message && <span className="saved-note">{message}</span>}
         </div>
       </section>
+      </div>
     </div>
   )
 }

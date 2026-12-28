@@ -34,10 +34,12 @@ export default function StepsPage() {
       <h1>歩数の取り込み</h1>
       {received && <p className="saved-note">{received}</p>}
 
+      <div className="cols cols-menu">
       <section className="card">
         <StepsInput date={today} today={today} />
       </section>
 
+      <div className="col">
       <section className="card">
         <h2>iPhoneで自動コピーする</h2>
         <p>
@@ -70,6 +72,8 @@ export default function StepsPage() {
           ホーム画面に追加したアプリでは使えません。iPhoneではSafariと記録の置き場所が別になるためです。
         </p>
       </section>
+      </div>
+      </div>
 
       <div className="form-actions">
         <Link className="button" to="/">

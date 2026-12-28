@@ -108,7 +108,7 @@ export default function ProfilePage() {
         入力した内容はこの端末の中だけに保存されます。サーバーには送信されません。
       </p>
 
-      <form onSubmit={handleSubmit}>
+      <form className="wide-grid" onSubmit={handleSubmit}>
         <section className="card">
           <h2>身体データ</h2>
           <div className="grid-2">
@@ -259,7 +259,7 @@ export default function ProfilePage() {
           </p>
         </section>
 
-        <section className="card">
+        <section className="card span-all">
           <h2>持っている機材</h2>
           <p className="muted">
             選んだ機材だけでメニューを組みます。何も選ばなくても自重メニューを提案します。
@@ -293,7 +293,7 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <div className="form-actions">
+        <div className="form-actions span-all">
           <button type="submit" className="primary">
             {isFirstTime ? '次へ: 目標を決める' : '保存する'}
           </button>
@@ -302,7 +302,7 @@ export default function ProfilePage() {
       </form>
 
       {!isFirstTime && (
-        <>
+        <div className="wide-grid profile-links">
           <section className="card">
             <h2>目標</h2>
             <p className="muted">鍛えたい部位や目標体重を決めると、メニューの提案に反映されます。</p>
@@ -326,7 +326,7 @@ export default function ProfilePage() {
           </section>
 
           <ReminderSettings durationMinutes={form.dailyMinutes} />
-        </>
+        </div>
       )}
     </div>
   )

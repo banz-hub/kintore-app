@@ -150,6 +150,8 @@ export default function HomePage() {
         </section>
       )}
 
+      <div className="cols cols-home">
+      <div className="col">
       {missions.length > 0 && (
         <section className="card">
           <h2>
@@ -176,11 +178,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card home-quicklog">
         <h2>すぐ記録</h2>
         <QuickLog date={today} isToday />
       </section>
 
+      </div>
+      <div className="col">
       <section className="card">
         <h2>体の記録</h2>
         <StepsInput date={today} today={today} />
@@ -210,6 +214,8 @@ export default function HomePage() {
           </div>
         </section>
       )}
+      </div>
+      </div>
     </div>
   )
 }

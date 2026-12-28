@@ -63,6 +63,7 @@ export default function GoalPage() {
     <div className="page">
       <h1>鍛えたい部位と目標</h1>
 
+      <div className="cols cols-home">
       <section className="card">
         <h2>1. 鍛えたい部位を選ぶ</h2>
         <p className="muted">図の部位をタップして選択します。複数選択できます。</p>
@@ -100,6 +101,7 @@ export default function GoalPage() {
         </div>
       </section>
 
+      <div className="col">
       <section className="card">
         <h2>2. 目標のタイプ</h2>
         <div className="goal-options">
@@ -218,6 +220,8 @@ export default function GoalPage() {
           保存だけする
         </button>
         {muscles.length === 0 && <span className="muted">部位を1つ以上選んでください</span>}
+      </div>
+      </div>
       </div>
     </div>
   )

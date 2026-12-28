@@ -71,7 +71,10 @@ export default function GrowthPage() {
 
   return (
     <div className="page">
-      <h1>成長</h1>
+      <h1>
+        <span className="only-narrow">成長</span>
+        <span className="only-wide">グラフ</span>
+      </h1>
       <SectionTabs group="growth" />
 
       <div className="segmented" role="group" aria-label="期間">
@@ -88,6 +91,7 @@ export default function GrowthPage() {
         ))}
       </div>
 
+      <div className="wide-grid">
       <section className="card">
         <h2>全体の推移</h2>
         <div className="preset-row" role="group" aria-label="全体のグラフに出すもの">
@@ -163,6 +167,7 @@ export default function GrowthPage() {
           <p className="muted">筋トレを記録すると、種目ごとの伸びがここに出ます。</p>
         )}
       </section>
+      </div>
     </div>
   )
 }

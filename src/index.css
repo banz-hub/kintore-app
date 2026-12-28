@@ -145,6 +145,13 @@ body {
   line-height: 1;
 }
 
+/* 左メニューと、マスの中の内訳はPC幅だけで使う (末尾の「PC」を参照) */
+.side-nav,
+.month-sum,
+.only-wide {
+  display: none;
+}
+
 @media (min-width: 860px) {
   .app-header {
     order: -2;
@@ -2128,4 +2135,244 @@ fieldset.picker legend {
 
 .day-detail {
   scroll-margin-top: 60px;
+}
+
+/* ---------- PC ----------
+ * 960px 以上では左メニュー + 複数列にする。
+ * .cols / .col / .wide-grid は、それより狭い画面では何も効果を持たず、
+ * 中身が今までどおり上から順に並ぶ。
+ */
+@media (max-width: 959.98px) {
+  .cols,
+  .col {
+    display: contents;
+  }
+}
+
+@media (min-width: 960px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+  .only-narrow {
+    display: none;
+  }
+  .only-wide {
+    display: inline;
+  }
+  .col > .form-actions:first-child {
+    margin: 0 0 14px;
+  }
+  .day-detail .stat,
+  .cols-menu > .card .stat {
+    flex-basis: 40%;
+  }
+  /* 毎日いちばん使う入力を、開いてすぐ見える所に置く */
+  .cols-home > .col {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-quicklog {
+    order: -1;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+  .app-header,
+  .app-nav,
+  .section-tabs {
+    display: none;
+  }
+  .side-nav {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px 12px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .side-nav .app-title {
+    padding: 0 10px;
+    font-size: 1.1rem;
+  }
+  .side-group {
+    display: grid;
+    gap: 2px;
+  }
+  .side-title {
+    padding: 0 10px 2px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+  .side-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .side-item:hover {
+    background: var(--surface-2);
+  }
+  .side-item.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .app-main {
+    max-width: 1320px;
+    padding: 24px 28px 48px;
+  }
+  .page > h1:not(.sr-only) {
+    font-size: 1.5rem;
+    margin: 0 0 14px;
+  }
+  .page > .segmented {
+    max-width: 440px;
+  }
+
+  .cols {
+    display: grid;
+    gap: 0 16px;
+    align-items: start;
+  }
+  .cols > *,
+  .wide-grid > * {
+    min-width: 0;
+  }
+  .cols-home {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cols-menu {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .cols-session {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .cols-calendar {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  }
+  .wide-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .wide-grid > .card {
+    margin: 0;
+  }
+  .wide-grid > .form-actions {
+    margin: 0;
+  }
+  .span-all {
+    grid-column: 1 / -1;
+  }
+  .profile-links > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  /* 横に置いた補助の列は、長い一覧を送っても見えたままにする */
+  .col-side,
+  .cols-calendar > .day-detail {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+  }
+
+  /* 「追加・修正」を押したら、送らなくても入力欄が見えるようにする */
+  .cols-calendar > .day-detail {
+    display: flex;
+    flex-direction: column;
+  }
+  .day-detail > .session-head {
+    order: -2;
+  }
+  .day-detail > .edit-area {
+    order: -1;
+    margin-bottom: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ホーム: レベルと今週を横に並べる */
+  .player {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+  }
+  .player > * {
+    grid-column: 1;
+  }
+  .player > .week-strip {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin: 0;
+  }
+  .player > .stage-note {
+    margin-top: 12px;
+  }
+
+  /* カレンダー: マスを広げて、開かなくても中身の見当がつくようにする */
+  .month {
+    gap: 6px;
+  }
+  .month-day {
+    height: 72px;
+    padding: 6px 4px;
+  }
+  .month-num {
+    font-size: 0.8rem;
+  }
+  .month-icon {
+    font-size: 1.5rem;
+    min-height: 1.3em;
+  }
+  .month-sum {
+    flex-direction: column;
+    font-size: 0.7rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .exercise-list,
+  .cols > .session-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+    gap: 14px 16px;
+    align-items: start;
+    margin-bottom: 14px;
+  }
+  .exercise-list > .card,
+  .session-list > .card {
+    margin: 0;
+  }
+  .loadout {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .rest-timer {
+    left: 216px;
+  }
+}
+
+/* マスの中に歩数まで書けるのは、ウィンドウがさらに広いときだけ */
+@media (min-width: 1240px) {
+  .month-day {
+    height: 104px;
+  }
+  .month-sum {
+    display: flex;
+  }
 }

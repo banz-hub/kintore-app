@@ -35,7 +35,10 @@ export default function LoadoutPage() {
 
   return (
     <div className="page">
-      <h1>成長</h1>
+      <h1>
+        <span className="only-narrow">成長</span>
+        <span className="only-wide">ロードアウト</span>
+      </h1>
       <SectionTabs group="growth" />
       <p>
         Lv{level.level} {level.title}

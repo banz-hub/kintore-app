@@ -49,9 +49,13 @@ export default function CalendarPage() {
 
   return (
     <div className="page">
-      <h1>記録</h1>
+      <h1>
+        <span className="only-narrow">記録</span>
+        <span className="only-wide">カレンダー</span>
+      </h1>
       <SectionTabs group="log" />
 
+      <div className="cols cols-calendar">
       <section className="card">
         <div className="month-head">
           <button type="button" aria-label="前の月" onClick={() => move(-1)}>
@@ -72,7 +76,8 @@ export default function CalendarPage() {
           ))}
           {cells.map((c, i) => {
             if (!c) return <span key={`e${i}`} />
-            const stage = days.get(c)?.stage ?? 0
+            const d = days.get(c)
+            const stage = d?.stage ?? 0
             return (
               <button
                 key={c}
@@ -85,11 +90,17 @@ export default function CalendarPage() {
                   setSelected(c)
                   setEditing(false)
                   // スマホでは詳細がカレンダーの下に隠れるので、見える所まで動かす
-                  detailRef.current?.scrollIntoView({ block: 'start' })
+                  if (!window.matchMedia('(min-width: 960px)').matches)
+                    detailRef.current?.scrollIntoView({ block: 'start' })
                 }}
               >
                 <span className="month-num">{Number(c.slice(8))}</span>
                 <span className="month-icon">{STAGES[stage].icon}</span>
+                {/* 幅のあるPCだけで見せる */}
+                <span className="month-sum">
+                  {d && d.sets > 0 && <span>{d.sets}セット</span>}
+                  {d?.steps != null && <span>{d.steps.toLocaleString()}歩</span>}
+                </span>
               </button>
             )
           })}
@@ -128,6 +139,7 @@ export default function CalendarPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   )
 }
