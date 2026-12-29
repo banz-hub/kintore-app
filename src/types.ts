@@ -228,6 +228,8 @@ export interface MissionRecord {
 }
 
 export type PartChoice = 'auto' | 'full' | MuscleGroupId
+/** 画面での選び方。部位は複数選べる */
+export type PartSelection = 'auto' | 'full' | MuscleGroupId[]
 
 export interface DailyLog {
   /** YYYY-MM-DD */
@@ -235,7 +237,12 @@ export interface DailyLog {
   steps?: number
   mood?: MoodId
   /** メニューを出すときに選んだ部位と時間 */
-  choice?: { part: PartChoice; minutes: number }
+  choice?: {
+    part: PartChoice
+    /** 部位を選んだときの全部。part には先頭が入る（1つしか選べなかった頃の記録には無い） */
+    parts?: MuscleGroupId[]
+    minutes: number
+  }
   activities?: ActivityEntry[]
   missions?: MissionRecord[]
 }

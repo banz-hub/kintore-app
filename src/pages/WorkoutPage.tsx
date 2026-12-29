@@ -5,6 +5,7 @@ import MenuChooser from '../components/MenuChooser'
 import RunCard from '../components/RunCard'
 import RestTimer from '../components/RestTimer'
 
+import { readParts, writeChoice } from '../data/groups'
 import { muscleName } from '../data/muscles'
 import { appNow, cutoffOf, shiftDateKey, shortDateLabel, toDateKey } from '../lib/calc'
 import { evaluateSession } from '../lib/evaluation'
@@ -96,7 +97,8 @@ export default function WorkoutPage() {
   // 気分・部位・時間の選択。その日のうちは覚えておく
   const log = daily.find((d) => d.date === todayKey)
   const mood = log?.mood ?? 'normal'
-  const part = log?.choice?.part ?? 'auto'
+  const choice = log?.choice
+  const part = useMemo(() => readParts(choice), [choice])
   const minutes = log?.choice?.minutes ?? profile?.dailyMinutes ?? 30
   const sessionId = session?.id
 
@@ -322,7 +324,7 @@ export default function WorkoutPage() {
               setExcluded([])
               updateDaily(todayKey, {
                 mood: next.mood,
-                choice: { part: next.part, minutes: next.minutes },
+                choice: writeChoice(next.part, next.minutes),
               })
             }}
           />

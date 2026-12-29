@@ -17,7 +17,7 @@ import type {
   GoalType,
   MoodId,
   MuscleGroupId,
-  PartChoice,
+  PartSelection,
   PlannedExercise,
   Profile,
   WorkoutPlan,
@@ -121,7 +121,8 @@ export interface RecommendInput {
   exerciseMap: ExerciseMap
   today: string
   mood: MoodId
-  part: PartChoice
+  /** 部位は複数選べる */
+  part: PartSelection
   minutes: number
   seed: number
   excludeIds?: string[]
@@ -131,7 +132,7 @@ export interface Recommendation {
   plan: WorkoutPlan
   groups: MuscleGroupId[]
   reasons: string[]
-  /** 選んだ部位がまだ疲れているときの注意 */
+  /** 選んだ部位がまだ疲れているとき、時間に入りきらない部位があるときの注意 */
   warning?: string
 }
 
@@ -150,7 +151,10 @@ export function pickGroups(statuses: GroupStatus[], goal: Goal | null, count: nu
 }
 
 export function recommend(input: RecommendInput): Recommendation {
-  const { profile, goal, sessions, exercises, exerciseMap, today, mood, part, minutes } = input
+  const { profile, goal, sessions, exercises, exerciseMap, today, mood, minutes } = input
+  const part = input.part.length === 0 ? 'auto' : input.part
+  /** 自分で選んだ部位。おまかせ・全身なら空 */
+  const chosen = Array.isArray(part) ? part : []
   const rule = MOOD_RULES[mood]
   const goalType = goal?.type ?? 'hypertrophy'
   const statuses = groupStatuses(sessions, exerciseMap, today)
@@ -161,7 +165,7 @@ export function recommend(input: RecommendInput): Recommendation {
       ? pickGroups(statuses, goal, minutes <= 15 ? 1 : minutes <= 30 ? 2 : 3)
       : part === 'full'
         ? GROUPS.map((g) => g.id)
-        : [part]
+        : chosen
 
   const targets = groups.flatMap((id) => {
     const { muscles } = groupOf(id)
@@ -193,39 +197,63 @@ export function recommend(input: RecommendInput): Recommendation {
 
   const budget = Math.max(10, Math.round(minutes * rule.timeRatio))
   const maxRestSec = budget <= 20 ? 60 : undefined
-  const tired = part !== 'auto' && part !== 'full' && statusOf(part).recovery < 50
+  // 疲れている部位の種目だけ量を減らす。選んだ部位が全部疲れていれば全種目が対象
+  const tiredGroups = chosen.filter((id) => statusOf(id).recovery < 50)
+  const allTired = chosen.length > 0 && tiredGroups.length === chosen.length
+  const isTired = (e: Exercise | undefined) =>
+    allTired || (e != null && tiredGroups.some((id) => groupShare(e, id) === 1))
+  // 時間が足りないときに残すのは、回復していて今週足りていない部位から
+  const mustCover =
+    chosen.length > 1
+      ? pickGroups(statuses.filter((s) => chosen.includes(s.id)), goal, chosen.length).map(
+          (id) => groupOf(id).muscles,
+        )
+      : undefined
   const base = generateWorkoutPlan(profile, goalType, targets, {
     seed: input.seed,
     excludeIds: input.excludeIds,
     exercises: usable.length > 0 ? main : exercises,
     minutes: budget,
-    setDelta: rule.setDelta - (tired ? 1 : 0),
+    setDelta: (e) => rule.setDelta - (isTired(e) ? 1 : 0),
+    mustCover,
     maxRestSec,
     bias,
     minCandidates: 2,
   })
   const progressed = applyProgression(base, sessions, profile, today, exerciseMap)
-  const push = rule.push && !tired
   const plan = {
     ...progressed,
-    exercises: progressed.exercises.map((p) => withReps(p, sessions, today, exerciseMap, push)),
+    exercises: progressed.exercises.map((p) => 
+      withReps(p, sessions, today, exerciseMap, rule.push && !isTired(exerciseMap[p.exerciseId])),
+    ),
   }
 
   const reasons: string[] = []
-  if (part === 'auto') for (const id of groups) reasons.push(describeGroup(statusOf(id), goal))
-  else if (part === 'full') reasons.push('全身をひととおり動かす構成です。')
-  else reasons.push(describeGroup(statusOf(part), goal))
+  if (part === 'full') reasons.push('全身をひととおり動かす構成です。')
+  else for (const id of groups) reasons.push(describeGroup(statusOf(id), goal))
   reasons.push(rule.reason, goal ? GOAL_REASON[goalType] : '目標が未設定なので、筋肥大向けの標準的な回数にしています。')
   if (maxRestSec) reasons.push('時間が短いので、休憩は60秒までにしています。')
 
-  let warning: string | undefined
-  if (tired) {
-    const other = pickGroups(statuses.filter((s) => s.id !== part && s.recovery >= 50), goal, 1)[0]
-    warning = `${groupOf(part).name}はまだ回復${statusOf(part).recovery}%の見込みです。量を減らしました。${
-      other ? `今日は${groupOf(other).name}にするのもおすすめです。` : ''
-    }`
+  const warnings: string[] = []
+  if (tiredGroups.length > 0) {
+    const other = allTired
+      ? pickGroups(statuses.filter((s) => !chosen.includes(s.id) && s.recovery >= 50), goal, 1)[0]
+      : undefined
+    const list = tiredGroups.map((id) => `${groupOf(id).name}はまだ回復${statusOf(id).recovery}%`)
+    warnings.push(
+      `${list.join('、')}の見込みです。${allTired ? '' : 'その部位の'}量を減らしました。${
+        other ? `今日は${groupOf(other).name}にするのもおすすめです。` : ''
+      }`,
+    )
   }
-  return { plan, groups, reasons, warning }
+  const missing = chosen.filter(
+    (id) => !plan.exercises.some((p) => exerciseMap[p.exerciseId] && groupShare(exerciseMap[p.exerciseId], id) === 1),
+  )
+  if (chosen.length > 1 && missing.length > 0) {
+    const names = missing.map((id) => groupOf(id).name).join('、')
+    warnings.push(`${names}の種目は入りませんでした。時間を長くするか、部位を減らすと入りやすくなります。`)
+  }
+  return { plan, groups, reasons, warning: warnings.join(' ') || undefined }
 }
 
 function describeGroup(s: GroupStatus, goal: Goal | null): string {

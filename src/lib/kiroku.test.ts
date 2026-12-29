@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_EXERCISE_MAP as MAP, EXERCISES } from '../data/exercises'
-import { GROUP_IDS, MOODS } from '../data/groups'
-import type { DailyLog, Goal, PartChoice, Profile, WorkoutSession } from '../types'
+import { GROUP_IDS, groupShare, MOODS, readParts, togglePart, writeChoice } from '../data/groups'
+import type { DailyLog, Goal, MuscleGroupId, PartSelection, Profile, WorkoutSession } from '../types'
 import { shiftDateKey } from './calc'
 import { dayStreak, parseSteps, stageOf, summarizeDays } from './daily'
 import { netKcal, stepsKcal } from './energy'
@@ -203,14 +203,18 @@ describe('メニューの提案', () => {
     exerciseMap: MAP,
     today: TODAY,
     mood: 'normal' as const,
-    part: 'auto' as PartChoice,
+    part: 'auto' as PartSelection,
     minutes: 45,
     seed: 1,
   }
 
+  const PAIRS = GROUP_IDS.flatMap((a, i) => GROUP_IDS.slice(i + 1).map((b) => [a, b]))
+  const covers = (r: ReturnType<typeof recommend>, id: MuscleGroupId) =>
+    r.plan.exercises.some((p) => groupShare(MAP[p.exerciseId], id) === 1)
+
   it('どの気分・部位・時間・目標でも、時間内で空でないメニューになる', () => {
     for (const mood of MOODS)
-      for (const part of ['auto', 'full', ...GROUP_IDS] as PartChoice[])
+      for (const part of ['auto', 'full', ...GROUP_IDS.map((g) => [g]), ...PAIRS, GROUP_IDS] as PartSelection[])
         for (const minutes of [10, 15, 20, 30, 45, 60, 90])
           for (const type of ['hypertrophy', 'strength', 'fatloss', 'endurance'] as const)
             for (const equipment of [[], profile.equipment]) {
@@ -229,7 +233,7 @@ describe('メニューの提案', () => {
             }
   })
   it('選んだ部位が主役の種目だけになる', () => {
-    const { plan } = recommend({ ...base, part: 'chest' })
+    const { plan } = recommend({ ...base, part: ['chest'] })
     for (const p of plan.exercises) expect(MAP[p.exerciseId].primary).toContain('chest')
   })
   it('おまかせは、きのう鍛えた部位を避ける', () => {
@@ -241,14 +245,51 @@ describe('メニューの提案', () => {
     expect(groups).toEqual(['legs'])
   })
   it('疲れている部位を選ぶと注意が出て、量が減る', () => {
-    const r = recommend({ ...base, part: 'chest', sessions: [pushups('2026-12-26', 8)] })
+    const r = recommend({ ...base, part: ['chest'], sessions: [pushups('2026-12-26', 8)] })
     expect(r.warning).toContain('胸')
-    expect(recommend({ ...base, part: 'chest' }).warning).toBeUndefined()
+    expect(recommend({ ...base, part: ['chest'] }).warning).toBeUndefined()
+  })
+  it('複数選ぶと、選んだ部位が全部入り、ほかの部位が主役の種目は混ざらない', () => {
+    for (const part of PAIRS)
+      for (const minutes of [20, 30, 45, 60])
+        for (let seed = 1; seed <= 10; seed++) {
+          const r = recommend({ ...base, part, minutes, seed })
+          for (const id of part) expect(covers(r, id), `${part}/${minutes}/${seed}`).toBe(true)
+          for (const p of r.plan.exercises)
+            expect(part.some((id) => groupShare(MAP[p.exerciseId], id) === 1)).toBe(true)
+        }
+  })
+  it('時間に入りきらない部位は、黙って抜かずに知らせる', () => {
+    const r = recommend({ ...base, part: GROUP_IDS, minutes: 10 })
+    const missing = GROUP_IDS.filter((id) => !covers(r, id))
+    expect(missing.length).toBeGreaterThan(0)
+    expect(r.warning).toContain('入りませんでした')
+    expect(recommend({ ...base, part: GROUP_IDS, minutes: 60 }).warning).toBeUndefined()
+  })
+  it('片方だけ疲れていれば、その部位の種目だけ減らす', () => {
+    const r = (sessions: WorkoutSession[]) =>
+      recommend({ ...base, part: ['chest', 'legs'], minutes: 90, sessions })
+    const max = (x: ReturnType<typeof r>, id: MuscleGroupId) =>
+      Math.max(...x.plan.exercises.filter((p) => groupShare(MAP[p.exerciseId], id) === 1).map((p) => p.sets))
+    const tired = r([pushups('2026-12-26', 8)])
+    expect(tired.warning).toContain('胸')
+    expect(tired.warning).not.toContain('脚')
+    expect(max(tired, 'chest')).toBeLessThan(max(r([]), 'chest'))
+    expect(max(tired, 'legs')).toBe(max(r([]), 'legs'))
+  })
+  it('部位は押すたびに足し引きされ、全部外すとおまかせに戻る。前の形の記録も読める', () => {
+    expect(togglePart('auto', 'legs')).toEqual(['legs'])
+    expect(togglePart(['legs'], 'chest')).toEqual(['chest', 'legs'])
+    expect(togglePart(['chest', 'legs'], 'chest')).toEqual(['legs'])
+    expect(togglePart(['legs'], 'legs')).toBe('auto')
+    expect(readParts({ part: 'chest', minutes: 30 })).toEqual(['chest'])
+    expect(readParts(writeChoice(['chest', 'legs'], 30))).toEqual(['chest', 'legs'])
+    expect(readParts(writeChoice('full', 30))).toBe('full')
   })
   it('自重は前回より1回多く、気が乗らない日は据え置き', () => {
     const sessions = [pushups('2026-12-20', 3, 10)]
     const find = (mood: 'normal' | 'low') =>
-      recommend({ ...base, part: 'chest', mood, sessions }).plan.exercises.find(
+      recommend({ ...base, part: ['chest'], mood, sessions }).plan.exercises.find(
         (e) => e.exerciseId === 'pushup',
       )?.suggestedReps
     expect(find('normal')).toBe(11)

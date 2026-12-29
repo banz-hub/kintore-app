@@ -1,4 +1,12 @@
-import type { ActivityKind, Exercise, MoodId, MuscleGroupId, MuscleId } from '../types'
+import type {
+  ActivityKind,
+  DailyLog,
+  Exercise,
+  MoodId,
+  MuscleGroupId,
+  MuscleId,
+  PartSelection,
+} from '../types'
 
 /** 14部位を選びやすい6つにまとめる。ロードアウトの枠もこの6つ */
 export const GROUPS: Array<{ id: MuscleGroupId; name: string; icon: string; muscles: MuscleId[] }> = [
@@ -14,6 +22,24 @@ export const GROUP_IDS = GROUPS.map((g) => g.id)
 
 export function groupOf(id: MuscleGroupId) {
   return GROUPS.find((g) => g.id === id)!
+}
+
+/** 保存してある選択を読む。1つしか選べなかった頃の記録もそのまま読める */
+export function readParts(choice: DailyLog['choice']): PartSelection {
+  if (!choice) return 'auto'
+  if (choice.parts?.length) return choice.parts
+  return choice.part === 'auto' || choice.part === 'full' ? choice.part : [choice.part]
+}
+
+export function writeChoice(parts: PartSelection, minutes: number): NonNullable<DailyLog['choice']> {
+  return Array.isArray(parts) ? { part: parts[0] ?? 'auto', parts, minutes } : { part: parts, minutes }
+}
+
+/** 部位を押したとき。選んでいなければ足し、選んでいれば外す。全部外したら「おまかせ」に戻る */
+export function togglePart(parts: PartSelection, id: MuscleGroupId): PartSelection {
+  const current = Array.isArray(parts) ? parts : []
+  const next = GROUP_IDS.filter((g) => (g === id ? !current.includes(g) : current.includes(g)))
+  return next.length > 0 ? next : 'auto'
 }
 
 /** その種目の1セットが、部位にとって何セットぶんか。主働筋なら1、補助なら0.5 */

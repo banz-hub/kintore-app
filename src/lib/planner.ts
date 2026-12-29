@@ -77,7 +77,9 @@ export interface PlanOptions {
   /** 今日使える時間(分)。省略時はプロフィールの値 */
   minutes?: number
   /** 種目ごとのセット数の増減 */
-  setDelta?: number
+  setDelta?: number | ((e: Exercise) => number)
+  /** 必ず1種目は入れたい筋肉のまとまり。時間が足りなければ前にあるものを優先する */
+  mustCover?: MuscleId[][]
   /** 休憩の上限(秒)。短い時間で終えたいときに使う */
   maxRestSec?: number
   /** 種目IDごとの加点・減点 */
@@ -134,6 +136,47 @@ export function generateWorkoutPlan(
   const remaining = [...candidates]
   let used = 0
 
+  const setDeltaOf = (e: Exercise) =>
+    typeof options.setDelta === 'function' ? options.setDelta(e) : (options.setDelta ?? 0)
+  const scoreOf = (e: Exercise) =>
+    scoreExercise(e, targetMuscles, coverage, primaryCovered, available) +
+    (jitter.get(e.id) ?? 0) +
+    (options.bias?.get(e.id) ?? 0)
+  function take(exercise: Exercise, planned: PlannedExercise) {
+    picked.push(planned)
+    used += planned.estimatedMinutes
+    patternCount.set(exercise.pattern, (patternCount.get(exercise.pattern) ?? 0) + 1)
+    for (const m of exercise.primary) {
+      coverage.set(m, (coverage.get(m) ?? 0) + 1)
+      primaryCovered.add(m)
+    }
+    for (const m of exercise.secondary) coverage.set(m, (coverage.get(m) ?? 0) + 0.5)
+  }
+
+  // 選んだ部位が抜けないよう、残り時間を等分しながら先に1種目ずつ確保する
+  const mustCover = options.mustCover ?? []
+  mustCover.forEach((muscles, i) => {
+    if (muscles.some((m) => primaryCovered.has(m))) return
+    const left = strengthBudget - used
+    const share = left / (mustCover.length - i)
+    const ranked = remaining
+      .filter((e) => (patternCount.get(e.pattern) ?? 0) < 2 && e.primary.some((m) => muscles.includes(m)))
+      .map((e) => ({ e, score: scoreOf(e) }))
+      .sort((a, b) => b.score - a.score)
+    for (const { e } of ranked) {
+      const full = planExercise(e, profile, goalType, params, setDeltaOf(e))
+      // 等分では2セットに届かなくても、残り時間に2セット入るなら入れる
+      const planned =
+        full.estimatedMinutes <= share
+          ? full
+          : (trimToBudget(full, share) ?? trimToBudget({ ...full, ...minimumSets(full) }, left))
+      if (!planned) continue
+      remaining.splice(remaining.indexOf(e), 1)
+      take(e, planned)
+      return
+    }
+  })
+
   // 未カバーの部位を優先しながら1種目ずつ選ぶ (貪欲法)
   while (picked.length < 8 && remaining.length > 0) {
     let bestIdx = -1
@@ -142,10 +185,7 @@ export function generateWorkoutPlan(
     for (let i = 0; i < remaining.length; i++) {
       const e = remaining[i]
       if ((patternCount.get(e.pattern) ?? 0) >= 2) continue
-      const score =
-        scoreExercise(e, targetMuscles, coverage, primaryCovered, available) +
-        (jitter.get(e.id) ?? 0) +
-        (options.bias?.get(e.id) ?? 0)
+      const score = scoreOf(e)
       if (score > bestScore) {
         bestScore = score
         bestIdx = i
@@ -154,25 +194,17 @@ export function generateWorkoutPlan(
     if (bestIdx < 0) break
 
     const exercise = remaining.splice(bestIdx, 1)[0]
-    const planned = planExercise(exercise, profile, goalType, params, options.setDelta ?? 0)
+    const planned = planExercise(exercise, profile, goalType, params, setDeltaOf(exercise))
 
     // 予算を超える場合、まだ種目が少なければセット数を削ってでも入れる
     if (used + planned.estimatedMinutes > strengthBudget) {
       if (picked.length >= 3) continue
       const trimmed = trimToBudget(planned, strengthBudget - used)
       if (!trimmed) continue
-      picked.push(trimmed)
-      used += trimmed.estimatedMinutes
+      take(exercise, trimmed)
     } else {
-      picked.push(planned)
-      used += planned.estimatedMinutes
+      take(exercise, planned)
     }
-    patternCount.set(exercise.pattern, (patternCount.get(exercise.pattern) ?? 0) + 1)
-    for (const m of exercise.primary) {
-      coverage.set(m, (coverage.get(m) ?? 0) + 1)
-      primaryCovered.add(m)
-    }
-    for (const m of exercise.secondary) coverage.set(m, (coverage.get(m) ?? 0) + 0.5)
   }
 
   const cardio = wantsCardio ? buildCardio(profile, goalType, cardioMinutes, available) : null
@@ -266,6 +298,12 @@ function estimateMinutes(
   const workSec = avgReps * (e.timed ? 1 : SEC_PER_REP) * (e.unilateral ? 2 : 1)
   const perSet = workSec + restSec
   return Math.round(((sets * perSet) / 60 + SETUP_MIN) * 10) / 10
+}
+
+/** 2セットだけ行うときのセット数と所要時間 */
+function minimumSets(p: PlannedExercise): Pick<PlannedExercise, 'sets' | 'estimatedMinutes'> {
+  const perSet = (p.estimatedMinutes - SETUP_MIN) / p.sets
+  return { sets: 2, estimatedMinutes: Math.round((2 * perSet + SETUP_MIN) * 10) / 10 }
 }
 
 /** 残り時間に収まるようセット数を削る。3セット未満になる場合は諦める */
